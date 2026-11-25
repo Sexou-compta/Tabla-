@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>طابلتي</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--p:#0f766e;--p2:#14b8a6;--bg:#f1f5f4;--card:#fff;--txt:#0f172a;--mut:#64748b;--red:#dc2626;--org:#ea580c;--blue:#2563eb}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:84px;font-size:17px}
+header{background:var(--p);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:21px}
+header small{opacity:.85;font-size:13px}
+main{padding:12px;max-width:640px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd;z-index:5}
+nav button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:12px;color:var(--mut);font-family:inherit}
+nav button b{display:block;font-size:22px;font-weight:normal}
+nav button.on{color:var(--p);font-weight:bold}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.btn{border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:bold;font-family:inherit;cursor:pointer;background:var(--p);color:#fff;width:100%}
+.btn.sec{background:#e2e8f0;color:var(--txt)}
+.btn.red{background:var(--red)}
+.btn.org{background:var(--org)}
+.btn.blue{background:var(--blue)}
+.btn.sm{padding:9px 12px;font-size:15px;width:auto}
+.btn:disabled{opacity:.4}
+.scanbtn{font-size:22px;padding:22px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.pbtn{background:#fff;border:2px solid #cbd5e1;border-radius:12px;padding:12px 6px;font-size:16px;font-weight:bold;font-family:inherit;color:var(--txt)}
+.pbtn small{display:block;font-weight:normal;color:var(--mut);font-size:12px;margin-top:3px}
+.pbtn.low{border-color:var(--red)}
+h2{font-size:18px;margin-bottom:10px}
+h3{font-size:16px;margin:8px 0}
+.mut{color:var(--mut);font-size:14px}
+.big{font-size:28px;font-weight:bold}
+.item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eef2f1;gap:8px}
+.item:last-child{border:0}
+.x{background:#fee2e2;color:var(--red);border:0;border-radius:8px;width:34px;height:34px;font-size:18px;flex:none}
+input,select{width:100%;padding:13px;font-size:18px;border:2px solid #cbd5e1;border-radius:10px;font-family:inherit;margin:4px 0 10px;background:#fff}
+input:focus{outline:0;border-color:var(--p)}
+label{font-size:14px;color:var(--mut);font-weight:bold}
+.tog{display:flex;gap:8px;margin:10px 0}
+.tog button{flex:1;padding:16px 4px;border-radius:12px;border:3px solid #cbd5e1;background:#fff;font-size:18px;font-weight:bold;font-family:inherit;color:var(--txt)}
+.tog button.on{border-color:var(--p);background:#ccfbf1}
+.tog button small{display:block;font-size:14px;font-weight:normal;margin-top:4px}
+.qty{display:flex;align-items:center;justify-content:center;gap:18px;margin:12px 0}
+.qty button{width:56px;height:56px;border-radius:50%;border:0;background:#e2e8f0;font-size:28px;font-weight:bold}
+.qty span{font-size:34px;font-weight:bold;min-width:60px;text-align:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.stat .v{font-size:20px;font-weight:bold;margin-top:4px}
+.green{color:#15803d}.redt{color:var(--red)}
+.badge{background:var(--red);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px}
+.seg{display:flex;background:#e2e8f0;border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;padding:10px;border-radius:9px;font-family:inherit;font-size:15px;font-weight:bold;color:var(--mut)}
+.seg button.on{background:#fff;color:var(--p)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#modal.show{display:flex}
+#mbox{background:#fff;width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px;max-height:92vh;overflow:auto}
+#scan{position:fixed;inset:0;background:#000;z-index:30;display:none;flex-direction:column}
+#scan.show{display:flex}
+#scan video,#reader{width:100%;flex:1;object-fit:cover}
+#scanbox{position:absolute;top:30%;left:10%;right:10%;height:25%;border:3px solid #22c55e;border-radius:12px;pointer-events:none}
+#scanbar{background:#111;padding:12px;display:flex;gap:8px}
+#scanbar input{margin:0;flex:1}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 20px;border-radius:12px;z-index:50;display:none;font-size:16px;max-width:90%;text-align:center}
+.qk{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.qk button{flex:1;min-width:70px;padding:10px;border:0;border-radius:10px;background:#e2e8f0;font-size:15px;font-weight:bold;font-family:inherit}
+.pr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pr input{margin:2px 0 0}
+.empty{text-align:center;color:var(--mut);padding:24px 8px}
+</style>
+</head>
+<body>
+<header><div><h1>🚬 طابلتي</h1><small id="hdate"></small></div><button class="btn sm sec" onclick="openPrices()">💰 السومات</button></header>
+<main id="app"></main>
+<nav>
+<button data-t="sell" class="on"><b>🛒</b>البيع</button>
+<button data-t="stock"><b>📦</b>الستوك</button>
+<button data-t="credit"><b>📒</b>الكريدي</button>
+<button data-t="report"><b>📊</b>الحساب</button>
+<button data-t="more"><b>⚙️</b>خيارات</button>
+</nav>
+<div id="modal"><div id="mbox"></div></div>
+<div id="scan">
+  <video id="vid" playsinline muted></video>
+  <div id="reader" style="display:none"></div>
+  <div id="scanbox"></div>
+  <div id="scanbar"><input id="manualCode" inputmode="numeric" placeholder="ولا اكتب الكود هنا"><button class="btn sm" onclick="manualScan()">✔</button><button class="btn sm red" onclick="stopScan(null)">✖</button></div>
+</div>
+<div id="toast"></div>
+<script>
+// ================== البيانات ==================
+const KEY='tabla_v1';
+function def(){return{products:[],sales:[],customers:[],payments:[],priceDate:null}}
+let db=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return Object.assign(def(),d)}catch(e){}return def()})();
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dkey(new Date());
+const fmt=n=>{n=Math.round(n||0);return String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
+const money=n=>(n<0?'-':'')+fmt(n)+' دج';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=id=>db.products.find(p=>p.id===id);
+const C=id=>db.customers.find(c=>c.id===id);
+const $=id=>document.getElementById(id);
+const tstr=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dstr=ts=>{const d=new Date(ts);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+tstr(ts)};
+
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
+function modal(h){$('mbox').innerHTML=h;$('modal').classList.add('show')}
+function closeModal(){$('modal').classList.remove('show')}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+
+// الستوك محسوب بالحبات
+function stockTxt(p){const s=Math.max(0,p.stock||0),pk=Math.floor(s/p.perPack),r=s%p.perPack;let t=pk+' باكيه';if(r)t+=' و '+r+' حبة';return t}
+function isLow(p){return (p.stock||0) < (p.alert||0)*p.perPack}
+
+// ================== التنقل ==================
+let tab='sell';
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));render()});
+function render(){
+  $('hdate').textContent=new Date().toLocaleDateString('ar-DZ',{weekday:'long',day:'numeric',month:'long'});
+  ({sell:rSell,stock:rStock,credit:rCredit,report:rReport,more:rMore})[tab]();
+  window.scrollTo(0,0);
+}
+
+// ================== البيع ==================
+let cart=[];
+const cartTotal=()=>cart.reduce((s,i)=>s+i.qty*i.price,0);
+function rSell(){
+  let h=`<button class="btn scanbtn" onclick="scanSell()">📷 سكاني الباكيه</button>`;
+  if(cart.length){
+    h+=`<div class="card"><h2>🧾 الفاتورة</h2>`;
+    cart.forEach((i,k)=>{h+=`<div class="item"><div><b>${esc(i.name)}</b><div class="mut">${i.qty} ${i.type==='pack'?'باكيه':'حبة'} × ${money(i.price)}</div></div><b>${money(i.qty*i.price)}</b><button class="x" onclick="cart.splice(${k},1);render()">✖</button></div>`});
+    h+=`<div class="item"><b>المجموع</b><span class="big">${money(cartTotal())}</span></div>
+    <div class="row" style="margin-top:8px"><button class="btn" onclick="payCash()">💵 خلّص</button><button class="btn org" onclick="payCredit()">📒 كريدي</button></div></div>`;
+  }
+  if(!db.products.length){h+=`<div class="card empty">ما كاين حتى ماركة.<br>سكاني باكيه باش تزيدها، ولا روح لـ <b>📦 الستوك</b>.</div>`}
+  else{
+    h+=`<div class="card"><h2>ولا اختار من هنا</h2><div class="grid">`;
+    db.products.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{h+=`<button class="pbtn ${isLow(p)?'low':''}" onclick="pickItem('${p.id}')">${esc(p.name)}<small>${stockTxt(p)}</small></button>`});
+    h+=`</div></div>`;
+  }
+  $('app').innerHTML=h;
+}
+async function scanSell(){
+  const code=await scan();if(!code)return;
+  const p=db.products.find(x=>x.barcode===code);
+  if(p)pickItem(p.id);else productForm(null,code,true);
+}
+let sel={};
+function pickItem(id){
+  const p=P(id);sel={id,type:'pack',qty:1};
+  if(!p.sellPack||!p.sellSingle){toast('حط السومة تاع '+p.name+' قبل');return openPrices()}
+  drawItem();
+}
+function drawItem(){
+  const p=P(sel.id),price=sel.type==='pack'?p.sellPack:p.sellSingle;
+  modal(`<h2>${esc(p.name)}</h2><div class="mut">الستوك: ${stockTxt(p)}</div>
+  <div class="tog"><button class="${sel.type==='pack'?'on':''}" onclick="sel.type='pack';drawItem()">📦 باكيه<small>${money(p.sellPack)}</small></button>
+  <button class="${sel.type==='single'?'on':''}" onclick="sel.type='single';drawItem()">🚬 حبة<small>${money(p.sellSingle)}</small></button></div>
+  <div class="qty"><button onclick="if(sel.qty>1){sel.qty--;drawItem()}">−</button><span>${sel.qty}</span><button onclick="sel.qty++;drawItem()">+</button></div>
+  <div style="text-align:center" class="big">${money(price*sel.qty)}</div><br>
+  <div class="row"><button class="btn" onclick="addCart()">➕ زيد للفاتورة</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`);
+}
+function addCart(){
+  const p=P(sel.id),pack=sel.type==='pack';
+  const need=sel.qty*(pack?p.perPack:1);
+  const inCart=cart.filter(i=>i.id===p.id).reduce((s,i)=>s+i.qty*(i.type==='pack'?p.perPack:1),0);
+  if((p.stock||0)<need+inCart)toast('⚠️ الستوك ما يكفيش، راجع الستوك');
+  const ex=cart.find(i=>i.id===p.id&&i.type===sel.type);
+  if(ex)ex.qty+=sel.qty;
+  else cart.push({id:p.id,name:p.name,type:sel.type,qty:sel.qty,price:pack?p.sellPack:p.sellSingle,cost:pack?p.buyPack:p.buyPack/p.perPack});
+  closeModal();render();
+}
+function payCash(){
+  const t=cartTotal();
+  modal(`<h2>💵 خلّص</h2><div class="mut">المجموع</div><div class="big">${money(t)}</div><br>
+  <label>قداش عطاك الزبون؟</label><input id="given" type="number" inputmode="numeric" oninput="chg()">
+  <div class="qk">${[200,500,1000,2000].filter(v=>v>=t).map(v=>`<button onclick="$('given').value=${v};chg()">${v}</button>`).join('')}<button onclick="$('given').value=${t};chg()">بالضبط</button></div>
+  <div class="card" style="background:#f0fdfa"><div class="mut">الصرف اللي ترجعو</div><div class="big green" id="chg">—</div></div>
+  <div class="row"><button class="btn" onclick="checkout(null)">✔ تم</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`);
+}
+function chg(){const g=+$('given').value||0,t=cartTotal(),r=g-t;$('chg').textContent=g?(r<0?'ناقص '+money(-r):money(r)):'—';$('chg').className='big '+(r<0?'redt':'green')}
+function payCredit(){
+  let h=`<h2>📒 كريدي — ${money(cartTotal())}</h2><label>اختار الزبون</label><div class="grid" style="margin:8px 0 14px">`;
+  db.customers.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(c=>{h+=`<button class="pbtn" onclick="checkout('${c.id}')">${esc(c.name)}<small>عليه ${money(balance(c.id))}</small></button>`});
+  h+=`</div><label>ولا زبون جديد</label><input id="newc" placeholder="الاسم"><div class="row"><button class="btn org" onclick="const n=$('newc').value.trim();if(!n)return toast('اكتب الاسم');const c={id:uid(),name:n};db.customers.push(c);checkout(c.id)">➕ زيد وسجل</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`;
+  modal(h);
+}
+function checkout(cid){
+  const ts=Date.now();
+  cart.forEach(i=>{
+    const p=P(i.id);if(p)p.stock=Math.max(0,(p.stock||0)-i.qty*(i.type==='pack'?p.perPack:1));
+    db.sales.push({id:uid(),ts,pid:i.id,name:i.name,type:i.type,qty:i.qty,price:i.price,cost:i.cost,cid:cid||null});
+  });
+  const t=cartTotal();cart=[];save();closeModal();render();
+  toast(cid?'📒 تسجل كريدي على '+C(cid).name+': '+money(t):'✅ تم البيع: '+money(t));
+}
+
+// ================== الستوك ==================
+function rStock(){
+  let h=`<div class="row" style="margin-bottom:12px"><button class="btn" onclick="newProduct()">➕ ماركة جديدة</button><button class="btn blue" onclick="openPrices()">💰 السومات</button></div>`;
+  if(!db.products.length)h+=`<div class="card empty">ما كاين حتى ماركة</div>`;
+  db.products.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{
+    h+=`<div class="card"><div class="item" style="border:0;padding:0"><div><h3 style="margin:0">${esc(p.name)} ${isLow(p)?'<span class="badge">قرب يكمل</span>':''}</h3>
+    <div class="mut">شرا: ${money(p.buyPack)} • بيع: ${money(p.sellPack)} الباكيه / ${money(p.sellSingle)} الحبة</div></div></div>
+    <div class="big" style="margin:8px 0">${stockTxt(p)}</div>
+    <div class="row"><button class="btn sm" onclick="addStock('${p.id}')">📥 زيد سلعة</button><button class="btn sm sec" onclick="productForm('${p.id}')">✏️ بدّل</button></div></div>`;
+  });
+  $('app').innerHTML=h;
+}
+async function newProduct(){
+  modal(`<h2>ماركة جديدة</h2><button class="btn" onclick="closeModal();scanNew()">📷 سكاني الباكيه</button><br><br><button class="btn sec" onclick="productForm(null,'')">بلا كود بار</button>`);
+}
+async function scanNew(){const code=await scan();if(code===null)return;const ex=db.products.find(x=>x.barcode===code);if(ex){toast('هاد الماركة كاينة: '+ex.name);return productForm(ex.id)}productForm(null,code)}
+function productForm(id,code,fromSell){
+  const p=id?P(id):{name:'',barcode:code||'',perPack:20,buyPack:'',sellPack:'',sellSingle:'',alert:2,stock:0};
+  modal(`<h2>${id?'بدّل الماركة':'ماركة جديدة'}</h2>${!id&&code?'<div class="mut">الكود: '+esc(code)+'</div><br>':''}
+  <label>الاسم</label><input id="f_name" value="${esc(p.name)}" placeholder="مثلا: مارلبورو">
+  <label>بقداش تشري الباكيه (من الغروسيست)</label><input id="f_buy" type="number" inputmode="numeric" value="${p.buyPack}">
+  <div class="pr"><div><label>بيع الباكيه</label><input id="f_sp" type="number" inputmode="numeric" value="${p.sellPack}"></div><div><label>بيع الحبة</label><input id="f_ss" type="number" inputmode="numeric" value="${p.sellSingle}"></div></div><br>
+  <div class="pr"><div><label>شحال من حبة فالباكيه</label><input id="f_per" type="number" inputmode="numeric" value="${p.perPack}"></div><div><label>نبهني كي يبقى (باكيه)</label><input id="f_al" type="number" inputmode="numeric" value="${p.alert}"></div></div>
+  ${id?'':'<br><label>شحال من باكيه عندك ضرك</label><input id="f_st" type="number" inputmode="numeric" value="0">'}
+  <label>الكود بار</label><input id="f_bc" value="${esc(p.barcode)}" inputmode="numeric">
+  <div class="row"><button class="btn" onclick="saveProduct('${id||''}',${!!fromSell})">💾 حفظ</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>
+  ${id?`<br><button class="btn red sm" onclick="delProduct('${id}')">🗑 امسح الماركة</button>`:''}`);
+}
+function saveProduct(id,fromSell){
+  const name=$('f_name').value.trim(),per=+$('f_per').value||20,bc=$('f_bc').value.trim();
+  if(!name)return toast('اكتب الاسم');
+  if(bc&&db.products.some(x=>x.barcode===bc&&x.id!==id))return toast('هاد الكود بار مسجل لماركة أخرى');
+  const d={name,barcode:bc,perPack:per,buyPack:+$('f_buy').value||0,sellPack:+$('f_sp').value||0,sellSingle:+$('f_ss').value||0,alert:+$('f_al').value||0};
+  let p;
+  if(id){p=P(id);Object.assign(p,d)}else{p=Object.assign({id:uid(),stock:(+$('f_st').value||0)*per},d);db.products.push(p)}
+  save();closeModal();render();toast('✅ تحفظ');
+  if(fromSell&&p.sellPack&&p.sellSingle)pickItem(p.id);
+}
+function delProduct(id){if(!confirm('متأكد تمسح هاد الماركة؟'))return;db.products=db.products.filter(p=>p.id!==id);save();closeModal();render()}
+function addStock(id){
+  const p=P(id);
+  modal(`<h2>📥 زيد سلعة — ${esc(p.name)}</h2><div class="mut">ضرك عندك: ${stockTxt(p)}</div><br>
+  <label>شحال من باكيه شريت</label><input id="s_n" type="number" inputmode="numeric">
+  <label>بقداش الباكيه (سومة الشرا)</label><input id="s_b" type="number" inputmode="numeric" value="${p.buyPack}">
+  <div class="row"><button class="btn" onclick="doStock('${id}')">✔ زيد</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>
+  <br><button class="btn sm sec" onclick="fixStock('${id}')">🔧 صحح الستوك (عدّ يدوي)</button>`);
+}
+function doStock(id){const p=P(id),n=+$('s_n').value||0;if(n<=0)return toast('اكتب العدد');p.stock=(p.stock||0)+n*p.perPack;if(+$('s_b').value)p.buyPack=+$('s_b').value;save();closeModal();render();toast('✅ تزادت '+n+' باكيه')}
+function fixStock(id){
+  const p=P(id);
+  modal(`<h2>🔧 صحح الستوك — ${esc(p.name)}</h2><div class="mut">عدّ واش عندك بالصح</div><br>
+  <div class="pr"><div><label>باكيات مغلقين</label><input id="x_p" type="number" inputmode="numeric" value="${Math.floor(p.stock/p.perPack)}"></div><div><label>حبات محلولين</label><input id="x_s" type="number" inputmode="numeric" value="${p.stock%p.perPack}"></div></div><br>
+  <div class="row"><button class="btn" onclick="const p=P('${id}');p.stock=(+$('x_p').value||0)*p.perPack+(+$('x_s').value||0);save();closeModal();render();toast('✅ تصحح')">💾 حفظ</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`);
+}
+
+// ================== السومات تاع الصباح ==================
+function openPrices(morning){
+  if(!db.products.length){if(!morning)toast('زيد ماركة قبل');return}
+  let h=`<h2>${morning?'☀️ صباح الخير! السومات تاع اليوم':'💰 السومات'}</h2>`;
+  if(morning)h+=`<button class="btn blue" onclick="db.priceDate=today();save();closeModal();toast('✅ نفس السومات تاع البارح')">👍 كيما البارح</button><br><br><div class="mut">ولا بدّل اللي تبدلو:</div><br>`;
+  db.products.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{
+    const sp=p.buyPack&&p.sellPack?p.sellPack-p.buyPack:null,ss=p.buyPack&&p.sellSingle?p.sellSingle*p.perPack-p.buyPack:null;
+    h+=`<div class="card" style="background:#f8fafc"><b>${esc(p.name)}</b> <span class="mut">(شرا ${money(p.buyPack)})</span>
+    <div class="pr"><div><label>الباكيه</label><input data-pp="${p.id}" type="number" inputmode="numeric" value="${p.sellPack||''}"></div><div><label>الحبة</label><input data-ps="${p.id}" type="number" inputmode="numeric" value="${p.sellSingle||''}"></div></div>
+    ${sp!==null&&ss!==null?`<div class="mut" style="margin-top:6px">فايدة الباكيه: ${money(sp)} • ولا بالحبة: ${money(ss)}</div>`:''}</div>`;
+  });
+  h+=`<div class="row"><button class="btn" onclick="savePrices()">💾 حفظ السومات</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`;
+  modal(h);
+}
+function savePrices(){
+  document.querySelectorAll('[data-pp]').forEach(i=>{const p=P(i.dataset.pp);if(p)p.sellPack=+i.value||0});
+  document.querySelectorAll('[data-ps]').forEach(i=>{const p=P(i.dataset.ps);if(p)p.sellSingle=+i.value||0});
+  db.priceDate=today();save();closeModal();render();toast('✅ تحفظو السومات');
+}
+
+// ================== الكريدي ==================
+function balance(cid){
+  const d=db.sales.filter(s=>s.cid===cid).reduce((t,s)=>t+s.qty*s.price,0);
+  const p=db.payments.filter(x=>x.cid===cid).reduce((t,x)=>t+x.amount,0);
+  return d-p;
+}
+function rCredit(){
+  const list=db.customers.map(c=>({c,b:balance(c.id)})).sort((a,b)=>b.b-a.b);
+  const tot=list.reduce((s,x)=>s+Math.max(0,x.b),0);
+  let h=`<div class="card"><div class="mut">المجموع اللي عند الناس</div><div class="big redt">${money(tot)}</div></div>
+  <button class="btn org" style="margin-bottom:12px" onclick="addCustomer()">➕ زبون جديد</button><div class="card">`;
+  if(!list.length)h+=`<div class="empty">ما كاين حتى واحد فالكريدي 👍</div>`;
+  list.forEach(({c,b})=>{h+=`<div class="item" onclick="custView('${c.id}')" style="cursor:pointer"><b>${esc(c.name)}</b><b class="${b>0?'redt':'green'}">${b>0?money(b):'خالص ✔'}</b></div>`});
+  $('app').innerHTML=h+'</div>';
+}
+function addCustomer(){
+  modal(`<h2>زبون جديد</h2><label>الاسم</label><input id="c_n"><label>رقم التيليفون (ماشي ضروري)</label><input id="c_t" type="tel">
+  <div class="row"><button class="btn" onclick="const n=$('c_n').value.trim();if(!n)return toast('اكتب الاسم');db.customers.push({id:uid(),name:n,tel:$('c_t').value.trim()});save();closeModal();render()">💾 حفظ</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`);
+}
+function custView(cid){
+  const c=C(cid),b=balance(cid);
+  const ev=[...db.sales.filter(s=>s.cid===cid).map(s=>({ts:s.ts,t:`${s.name} — ${s.qty} ${s.type==='pack'?'باكيه':'حبة'}`,a:s.qty*s.price})),
+            ...db.payments.filter(p=>p.cid===cid).map(p=>({ts:p.ts,t:'💵 خلّص',a:-p.amount}))].sort((x,y)=>y.ts-x.ts);
+  let h=`<h2>${esc(c.name)}</h2>${c.tel?`<a href="tel:${esc(c.tel)}" class="mut">📞 ${esc(c.tel)}</a>`:''}
+  <div class="card" style="background:#fef2f2;margin-top:10px"><div class="mut">عليه</div><div class="big ${b>0?'redt':'green'}">${money(b)}</div></div>`;
+  if(b>0)h+=`<label>قداش خلّص؟</label><input id="pay" type="number" inputmode="numeric"><div class="row"><button class="btn" onclick="doPay('${cid}',+$('pay').value)">💵 سجل</button><button class="btn blue" onclick="doPay('${cid}',${b})">خلّص كامل</button></div><br>`;
+  h+=`<h3>التاريخ</h3>`;
+  ev.slice(0,60).forEach(e=>{h+=`<div class="item"><div>${esc(e.t)}<div class="mut">${dstr(e.ts)}</div></div><b class="${e.a<0?'green':'redt'}">${e.a<0?'−':'+'}${money(Math.abs(e.a))}</b></div>`});
+  if(!ev.length)h+=`<div class="mut">والو</div>`;
+  h+=`<br><div class="row"><button class="btn sec" onclick="closeModal()">رجوع</button>${b<=0?`<button class="btn red" onclick="delCustomer('${cid}')">🗑 امسح</button>`:''}</div>`;
+  modal(h);
+}
+function delCustomer(cid){if(!confirm('تمسح '+C(cid).name+'؟'))return;db.customers=db.customers.filter(x=>x.id!==cid);db.sales.forEach(s=>{if(s.cid===cid)s.cid='gone'});db.payments=db.payments.filter(p=>p.cid!==cid);save();closeModal();render()}
+function doPay(cid,a){if(!a||a<=0)return toast('اكتب المبلغ');db.payments.push({id:uid(),ts:Date.now(),cid,amount:a});save();closeModal();render();toast('✅ تسجل: '+money(a))}
+
+// ================== الحساب ==================
+let per='day';
+function range(){
+  const n=new Date();let s=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  if(per==='week')s.setDate(s.getDate()-6);
+  if(per==='month')s=new Date(n.getFullYear(),n.getMonth(),1);
+  return s.getTime();
+}
+function rReport(){
+  const from=range(),S=db.sales.filter(s=>s.ts>=from),Pm=db.payments.filter(p=>p.ts>=from);
+  const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+  const tot=sum(S,s=>s.qty*s.price),prof=sum(S,s=>s.qty*(s.price-s.cost));
+  const pk=S.filter(s=>s.type==='pack'),sg=S.filter(s=>s.type==='single');
+  const cr=sum(S.filter(s=>s.cid),s=>s.qty*s.price),back=sum(Pm,p=>p.amount);
+  const cash=tot-cr+back;
+  let h=`<div class="seg">${[['day','اليوم'],['week','7 أيام'],['month','هاد الشهر']].map(([k,l])=>`<button class="${per===k?'on':''}" onclick="per='${k}';render()">${l}</button>`).join('')}</div>
+  <div class="card" style="background:#f0fdfa"><div class="mut">الفايدة</div><div class="big green">${money(prof)}</div></div>
+  <div class="stats">
+   <div class="stat"><div class="mut">المبيعات</div><div class="v">${money(tot)}</div></div>
+   <div class="stat"><div class="mut">💵 الدراهم فالجيب</div><div class="v">${money(cash)}</div></div>
+   <div class="stat"><div class="mut">📦 باكيات (${sum(pk,s=>s.qty)})</div><div class="v green">+${money(sum(pk,s=>s.qty*(s.price-s.cost)))}</div></div>
+   <div class="stat"><div class="mut">🚬 حبات (${sum(sg,s=>s.qty)})</div><div class="v green">+${money(sum(sg,s=>s.qty*(s.price-s.cost)))}</div></div>
+   <div class="stat"><div class="mut">📒 راح كريدي</div><div class="v redt">${money(cr)}</div></div>
+   <div class="stat"><div class="mut">↩️ رجع من الكريدي</div><div class="v">${money(back)}</div></div>
+  </div><br>`;
+  const by={};S.forEach(s=>{const k=s.name;by[k]=by[k]||{pk:0,sg:0,t:0,p:0};by[k][s.type==='pack'?'pk':'sg']+=s.qty;by[k].t+=s.qty*s.price;by[k].p+=s.qty*(s.price-s.cost)});
+  h+=`<div class="card"><h2>حسب الماركة</h2>`;
+  const ks=Object.keys(by).sort((a,b)=>by[b].p-by[a].p);
+  if(!ks.length)h+=`<div class="empty">ما بعت والو</div>`;
+  ks.forEach(k=>{const x=by[k];h+=`<div class="item"><div><b>${esc(k)}</b><div class="mut">${x.pk} باكيه • ${x.sg} حبة</div></div><div style="text-align:left"><b>${money(x.t)}</b><div class="green" style="font-size:14px">+${money(x.p)}</div></div></div>`});
+  h+=`</div><div class="card"><h2>آخر عمليات</h2><div class="mut" style="margin-bottom:6px">إذا غلطت، امسح العملية والستوك يرجع وحدو</div>`;
+  S.slice().sort((a,b)=>b.ts-a.ts).slice(0,40).forEach(s=>{const c=s.cid&&C(s.cid);h+=`<div class="item"><div><b>${esc(s.name)}</b> — ${s.qty} ${s.type==='pack'?'باكيه':'حبة'}<div class="mut">${per==='day'?tstr(s.ts):dstr(s.ts)}${c?' • 📒 '+esc(c.name):''}</div></div><b>${money(s.qty*s.price)}</b><button class="x" onclick="undoSale('${s.id}')">✖</button></div>`});
+  if(!S.length)h+=`<div class="empty">والو</div>`;
+  $('app').innerHTML=h+'</div>';
+}
+function undoSale(id){
+  const s=db.sales.find(x=>x.id===id);if(!s||!confirm('تمسح هاد العملية؟'))return;
+  const p=P(s.pid);if(p)p.stock=(p.stock||0)+s.qty*(s.type==='pack'?p.perPack:1);
+  db.sales=db.sales.filter(x=>x.id!==id);save();render();toast('↩️ تمسحت');
+}
+
+// ================== خيارات ==================
+function rMore(){
+  $('app').innerHTML=`<div class="card"><h2>💾 النسخة الاحتياطية</h2><p class="mut" style="margin-bottom:10px">كل المعلومات راهي غير فهاد التيليفون. دير نسخة كل سيمانة وابعثها لروحك فالواتساب ولا التيليغرام.</p>
+  <button class="btn" onclick="backup()">⬇️ دير نسخة</button><br><br>
+  <button class="btn sec" onclick="$('imp').click()">⬆️ رجّع نسخة</button><input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></div>
+  <div class="card"><h2>💰 السومات</h2><button class="btn blue" onclick="openPrices()">بدّل السومات</button></div>
+  <div class="card"><h2>⚠️ خطر</h2><button class="btn red" onclick="resetAll()">🗑 امسح كلش</button></div>
+  <p class="mut" style="text-align:center">طابلتي • ${db.products.length} ماركة • ${db.sales.length} عملية</p>`;
+}
+function backup(){
+  const b=new Blob([JSON.stringify(db)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='tabla-'+today()+'.json';a.click();toast('✅ النسخة تحفظت فالتيليشارجمو');
+}
+function restore(f){
+  if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.products)throw 0;if(!confirm('هادي تبدل كلش بالنسخة. متأكد؟'))return;db=Object.assign(def(),d);save();render();toast('✅ رجعت النسخة')}catch(e){toast('❌ الملف ماشي صحيح')}};
+  r.readAsText(f);
+}
+function resetAll(){if(confirm('تمسح كلش؟ ما يرجعش!')&&confirm('متأكد متأكد؟ دير نسخة قبل')){db=def();cart=[];save();render()}}
+
+// ================== السكانير ==================
+let scanRes=null,stream=null,timer=null,h5=null;
+function beep(){try{navigator.vibrate&&navigator.vibrate(120);const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=1200;o.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},120)}catch(e){}}
+function scan(){
+  return new Promise(async res=>{
+    scanRes=res;$('manualCode').value='';$('scan').classList.add('show');
+    try{
+      if('BarcodeDetector' in window){
+        const sup=await BarcodeDetector.getSupportedFormats();
+        const f=['ean_13','ean_8','upc_a','upc_e','code_128','code_39'].filter(x=>sup.includes(x));
+        const det=new BarcodeDetector({formats:f.length?f:undefined});
+        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+        const v=$('vid');v.style.display='block';$('reader').style.display='none';v.srcObject=stream;await v.play();
+        timer=setInterval(async()=>{try{const r=await det.detect(v);if(r.length){beep();stopScan(r[0].rawValue)}}catch(e){}},250);
+      }else{
+        $('vid').style.display='none';$('reader').style.display='block';$('scanbox').style.display='none';
+        if(!window.Html5Qrcode)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
+        h5=new Html5Qrcode('reader');
+        await h5.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:140}},t=>{beep();stopScan(t)});
+      }
+    }catch(e){toast('ما قدرتش نحل الكاميرا — اكتب الكود يدوي');}
+  });
+}
+function manualScan(){const v=$('manualCode').value.trim();if(v)stopScan(v)}
+async function stopScan(code){
+  clearInterval(timer);timer=null;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  if(h5){try{await h5.stop()}catch(e){}h5=null}
+  $('scan').classList.remove('show');$('scanbox').style.display='';
+  const r=scanRes;scanRes=null;if(r)r(code);
+}
+
+// ================== البداية ==================
+render();
+if(db.products.length&&db.priceDate!==today())setTimeout(()=>openPrices(true),300);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
