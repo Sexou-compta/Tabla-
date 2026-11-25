@@ -98,9 +98,11 @@ label{font-size:14px;color:var(--mut);font-weight:bold}
 <script>
 // ================== البيانات ==================
 const KEY='tabla_v1';
-function def(){return{products:[],sales:[],customers:[],payments:[],priceDate:null}}
-let db=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return Object.assign(def(),d)}catch(e){}return def()})();
-function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function def(){return{ver:2,products:[],sales:[],customers:[],payments:[],debts:[],priceDate:null}}
+let db=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY));if(d){const o=Object.assign(def(),d);o.ver=d.ver||1;return o}}catch(e){}return def()})();
+// تحويل النسخة القديمة (الستوك كان بالحبات) للجديدة (بالباكيات)
+if(!db.ver||db.ver<2){db.products.forEach(p=>p.stock=Math.floor((p.stock||0)/(p.perPack||20)));db.debts=db.debts||[];db.ver=2;localStorage.setItem(KEY,JSON.stringify(db))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('الذاكرة عمرت! امسح شوية صور ولا دير نسخة')}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -113,15 +115,18 @@ const C=id=>db.customers.find(c=>c.id===id);
 const $=id=>document.getElementById(id);
 const tstr=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const dstr=ts=>{const d=new Date(ts);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+tstr(ts)};
+const openPrice=p=>(p.sellSingle||0)*p.perPack; // مدخول الباكيه كي تتحل للحبات
+const sortP=()=>db.products.slice().sort((a,b)=>a.name.localeCompare(b.name));
+const img=(p,sz)=>p.img?`<img src="${p.img}" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:10px;display:block;margin:0 auto 6px">`:'';
+const typeTxt=s=>s.type==='pack'?'باكيه كاملة':s.type==='open'?'باكيه تحلت للحبات':'حبة';
 
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
 function modal(h){$('mbox').innerHTML=h;$('modal').classList.add('show')}
 function closeModal(){$('modal').classList.remove('show')}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 
-// الستوك محسوب بالحبات
-function stockTxt(p){const s=Math.max(0,p.stock||0),pk=Math.floor(s/p.perPack),r=s%p.perPack;let t=pk+' باكيه';if(r)t+=' و '+r+' حبة';return t}
-function isLow(p){return (p.stock||0) < (p.alert||0)*p.perPack}
+const stockTxt=p=>Math.max(0,p.stock||0)+' باكيه';
+const isLow=p=>(p.stock||0)<=(p.alert||0);
 
 // ================== التنقل ==================
 let tab='sell';
@@ -132,21 +137,16 @@ function render(){
   window.scrollTo(0,0);
 }
 
-// ================== البيع ==================
-let cart=[];
-const cartTotal=()=>cart.reduce((s,i)=>s+i.qty*i.price,0);
+// ================== البيع (كل ما يجبد باكيه) ==================
 function rSell(){
-  let h=`<button class="btn scanbtn" onclick="scanSell()">📷 سكاني الباكيه</button>`;
-  if(cart.length){
-    h+=`<div class="card"><h2>🧾 الفاتورة</h2>`;
-    cart.forEach((i,k)=>{h+=`<div class="item"><div><b>${esc(i.name)}</b><div class="mut">${i.qty} ${i.type==='pack'?'باكيه':'حبة'} × ${money(i.price)}</div></div><b>${money(i.qty*i.price)}</b><button class="x" onclick="cart.splice(${k},1);render()">✖</button></div>`});
-    h+=`<div class="item"><b>المجموع</b><span class="big">${money(cartTotal())}</span></div>
-    <div class="row" style="margin-top:8px"><button class="btn" onclick="payCash()">💵 خلّص</button><button class="btn org" onclick="payCredit()">📒 كريدي</button></div></div>`;
-  }
+  let h=`<button class="btn scanbtn" onclick="scanSell()">📷 جبدت باكيه؟ سكانيها</button>`;
+  const T=db.sales.filter(s=>dkey(new Date(s.ts))===today());
+  if(T.length){const pk=T.filter(s=>s.type==='pack').reduce((t,s)=>t+s.qty,0),op=T.filter(s=>s.type==='open').reduce((t,s)=>t+s.qty,0);
+    h+=`<div class="card row" style="text-align:center"><div><div class="mut">اليوم: كاملة</div><b>${pk}</b></div><div><div class="mut">تحلو للحبات</div><b>${op}</b></div><div><div class="mut">الفايدة</div><b class="green">${money(T.reduce((t,s)=>t+s.qty*(s.price-s.cost),0))}</b></div></div>`}
   if(!db.products.length){h+=`<div class="card empty">ما كاين حتى ماركة.<br>سكاني باكيه باش تزيدها، ولا روح لـ <b>📦 الستوك</b>.</div>`}
   else{
-    h+=`<div class="card"><h2>ولا اختار من هنا</h2><div class="grid">`;
-    db.products.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{h+=`<button class="pbtn ${isLow(p)?'low':''}" onclick="pickItem('${p.id}')">${esc(p.name)}<small>${stockTxt(p)}</small></button>`});
+    h+=`<div class="card"><h2>ولا اختار الماركة</h2><div class="grid">`;
+    sortP().forEach(p=>{h+=`<button class="pbtn ${isLow(p)?'low':''}" onclick="pickItem('${p.id}')">${img(p,64)}${esc(p.name)}<small>${stockTxt(p)}</small></button>`});
     h+=`</div></div>`;
   }
   $('app').innerHTML=h;
@@ -158,91 +158,97 @@ async function scanSell(){
 }
 let sel={};
 function pickItem(id){
-  const p=P(id);sel={id,type:'pack',qty:1};
+  const p=P(id);sel={id,type:sel.id===id?sel.type:'open',qty:1};
   if(!p.sellPack||!p.sellSingle){toast('حط السومة تاع '+p.name+' قبل');return openPrices()}
   drawItem();
 }
+function selTotal(){const p=P(sel.id);return sel.qty*(sel.type==='pack'?p.sellPack:openPrice(p))}
 function drawItem(){
-  const p=P(sel.id),price=sel.type==='pack'?p.sellPack:p.sellSingle;
-  modal(`<h2>${esc(p.name)}</h2><div class="mut">الستوك: ${stockTxt(p)}</div>
-  <div class="tog"><button class="${sel.type==='pack'?'on':''}" onclick="sel.type='pack';drawItem()">📦 باكيه<small>${money(p.sellPack)}</small></button>
-  <button class="${sel.type==='single'?'on':''}" onclick="sel.type='single';drawItem()">🚬 حبة<small>${money(p.sellSingle)}</small></button></div>
-  <div class="qty"><button onclick="if(sel.qty>1){sel.qty--;drawItem()}">−</button><span>${sel.qty}</span><button onclick="sel.qty++;drawItem()">+</button></div>
-  <div style="text-align:center" class="big">${money(price*sel.qty)}</div><br>
-  <div class="row"><button class="btn" onclick="addCart()">➕ زيد للفاتورة</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`);
-}
-function addCart(){
   const p=P(sel.id),pack=sel.type==='pack';
-  const need=sel.qty*(pack?p.perPack:1);
-  const inCart=cart.filter(i=>i.id===p.id).reduce((s,i)=>s+i.qty*(i.type==='pack'?p.perPack:1),0);
-  if((p.stock||0)<need+inCart)toast('⚠️ الستوك ما يكفيش، راجع الستوك');
-  const ex=cart.find(i=>i.id===p.id&&i.type===sel.type);
-  if(ex)ex.qty+=sel.qty;
-  else cart.push({id:p.id,name:p.name,type:sel.type,qty:sel.qty,price:pack?p.sellPack:p.sellSingle,cost:pack?p.buyPack:p.buyPack/p.perPack});
-  closeModal();render();
+  modal(`${img(p,80)}<h2 style="text-align:center">${esc(p.name)}</h2><div class="mut" style="text-align:center">الستوك: ${stockTxt(p)}</div>
+  <div class="tog"><button class="${pack?'on':''}" onclick="sel.type='pack';drawItem()">📦 بعتها كاملة<small>${money(p.sellPack)}</small></button>
+  <button class="${!pack?'on':''}" onclick="sel.type='open';drawItem()">🚬 حليتها للحبات<small>${p.perPack} × ${money(p.sellSingle)} = ${money(openPrice(p))}</small></button></div>
+  <div class="qty"><button onclick="if(sel.qty>1){sel.qty--;drawItem()}">−</button><span>${sel.qty}</span><button onclick="sel.qty++;drawItem()">+</button></div>
+  <div style="text-align:center" class="big">${money(selTotal())}</div>
+  <div style="text-align:center" class="green">الفايدة: ${money(selTotal()-sel.qty*p.buyPack)}</div><br>
+  ${pack?`<div class="row"><button class="btn" onclick="payCash()">💵 خلّص</button><button class="btn org" onclick="payCredit()">📒 كريدي</button></div>`
+        :`<button class="btn" onclick="record(null)">✔ سجّل</button>`}
+  <br><button class="btn sec" onclick="closeModal()">رجوع</button>`);
 }
 function payCash(){
-  const t=cartTotal();
+  const t=selTotal();
   modal(`<h2>💵 خلّص</h2><div class="mut">المجموع</div><div class="big">${money(t)}</div><br>
-  <label>قداش عطاك الزبون؟</label><input id="given" type="number" inputmode="numeric" oninput="chg()">
-  <div class="qk">${[200,500,1000,2000].filter(v=>v>=t).map(v=>`<button onclick="$('given').value=${v};chg()">${v}</button>`).join('')}<button onclick="$('given').value=${t};chg()">بالضبط</button></div>
+  <label>قداش عطاك الزبون؟ (ماشي ضروري)</label><input id="given" type="number" inputmode="numeric" oninput="chg()">
+  <div class="qk">${[500,1000,2000].filter(v=>v>=t).map(v=>`<button onclick="$('given').value=${v};chg()">${v}</button>`).join('')}</div>
   <div class="card" style="background:#f0fdfa"><div class="mut">الصرف اللي ترجعو</div><div class="big green" id="chg">—</div></div>
-  <div class="row"><button class="btn" onclick="checkout(null)">✔ تم</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`);
+  <div class="row"><button class="btn" onclick="record(null)">✔ تم</button><button class="btn sec" onclick="drawItem()">رجوع</button></div>`);
 }
-function chg(){const g=+$('given').value||0,t=cartTotal(),r=g-t;$('chg').textContent=g?(r<0?'ناقص '+money(-r):money(r)):'—';$('chg').className='big '+(r<0?'redt':'green')}
-function payCredit(){
-  let h=`<h2>📒 كريدي — ${money(cartTotal())}</h2><label>اختار الزبون</label><div class="grid" style="margin:8px 0 14px">`;
-  db.customers.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(c=>{h+=`<button class="pbtn" onclick="checkout('${c.id}')">${esc(c.name)}<small>عليه ${money(balance(c.id))}</small></button>`});
-  h+=`</div><label>ولا زبون جديد</label><input id="newc" placeholder="الاسم"><div class="row"><button class="btn org" onclick="const n=$('newc').value.trim();if(!n)return toast('اكتب الاسم');const c={id:uid(),name:n};db.customers.push(c);checkout(c.id)">➕ زيد وسجل</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`;
+function chg(){const g=+$('given').value||0,r=g-selTotal();$('chg').textContent=g?(r<0?'ناقص '+money(-r):money(r)):'—';$('chg').className='big '+(r<0?'redt':'green')}
+function custPicker(title,cb){
+  let h=`<h2>${title}</h2><label>اختار الزبون</label><div class="grid" style="margin:8px 0 14px">`;
+  db.customers.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(c=>{h+=`<button class="pbtn" onclick="${cb}('${c.id}')">${esc(c.name)}<small>عليه ${money(balance(c.id))}</small></button>`});
+  h+=`</div><label>ولا زبون جديد</label><input id="newc" placeholder="الاسم"><div class="row"><button class="btn org" onclick="const n=$('newc').value.trim();if(!n)return toast('اكتب الاسم');const c={id:uid(),name:n};db.customers.push(c);save();${cb}(c.id)">➕ زيد</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`;
   modal(h);
 }
-function checkout(cid){
-  const ts=Date.now();
-  cart.forEach(i=>{
-    const p=P(i.id);if(p)p.stock=Math.max(0,(p.stock||0)-i.qty*(i.type==='pack'?p.perPack:1));
-    db.sales.push({id:uid(),ts,pid:i.id,name:i.name,type:i.type,qty:i.qty,price:i.price,cost:i.cost,cid:cid||null});
-  });
-  const t=cartTotal();cart=[];save();closeModal();render();
-  toast(cid?'📒 تسجل كريدي على '+C(cid).name+': '+money(t):'✅ تم البيع: '+money(t));
+function payCredit(){custPicker('📒 كريدي — '+money(selTotal()),'record')}
+function record(cid){
+  const p=P(sel.id),pack=sel.type==='pack';
+  if((p.stock||0)<sel.qty)toast('⚠️ الستوك ما يكفيش، صححو من 📦 الستوك');
+  p.stock=Math.max(0,(p.stock||0)-sel.qty);
+  db.sales.push({id:uid(),ts:Date.now(),pid:p.id,name:p.name,type:sel.type,qty:sel.qty,price:pack?p.sellPack:openPrice(p),cost:p.buyPack,cid:cid||null});
+  const t=selTotal();save();closeModal();render();
+  toast(cid?'📒 تسجل كريدي على '+C(cid).name+': '+money(t):pack?'✅ تم البيع: '+money(t):'✅ تسجلت '+sel.qty+' باكيه للحبات');
 }
 
 // ================== الستوك ==================
 function rStock(){
   let h=`<div class="row" style="margin-bottom:12px"><button class="btn" onclick="newProduct()">➕ ماركة جديدة</button><button class="btn blue" onclick="openPrices()">💰 السومات</button></div>`;
   if(!db.products.length)h+=`<div class="card empty">ما كاين حتى ماركة</div>`;
-  db.products.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{
-    h+=`<div class="card"><div class="item" style="border:0;padding:0"><div><h3 style="margin:0">${esc(p.name)} ${isLow(p)?'<span class="badge">قرب يكمل</span>':''}</h3>
-    <div class="mut">شرا: ${money(p.buyPack)} • بيع: ${money(p.sellPack)} الباكيه / ${money(p.sellSingle)} الحبة</div></div></div>
+  sortP().forEach(p=>{
+    h+=`<div class="card"><div class="row" style="align-items:flex-start">${p.img?`<div style="flex:none">${img(p,56)}</div>`:''}<div><h3 style="margin:0">${esc(p.name)} ${isLow(p)?'<span class="badge">قرب يكمل</span>':''}</h3>
+    <div class="mut">شرا ${money(p.buyPack)} • كاملة ${money(p.sellPack)} • الحبة ${money(p.sellSingle)}</div></div></div>
     <div class="big" style="margin:8px 0">${stockTxt(p)}</div>
     <div class="row"><button class="btn sm" onclick="addStock('${p.id}')">📥 زيد سلعة</button><button class="btn sm sec" onclick="productForm('${p.id}')">✏️ بدّل</button></div></div>`;
   });
   $('app').innerHTML=h;
 }
-async function newProduct(){
+function newProduct(){
   modal(`<h2>ماركة جديدة</h2><button class="btn" onclick="closeModal();scanNew()">📷 سكاني الباكيه</button><br><br><button class="btn sec" onclick="productForm(null,'')">بلا كود بار</button>`);
 }
 async function scanNew(){const code=await scan();if(code===null)return;const ex=db.products.find(x=>x.barcode===code);if(ex){toast('هاد الماركة كاينة: '+ex.name);return productForm(ex.id)}productForm(null,code)}
+let fImg=null;
 function productForm(id,code,fromSell){
   const p=id?P(id):{name:'',barcode:code||'',perPack:20,buyPack:'',sellPack:'',sellSingle:'',alert:2,stock:0};
+  fImg=p.img||null;
   modal(`<h2>${id?'بدّل الماركة':'ماركة جديدة'}</h2>${!id&&code?'<div class="mut">الكود: '+esc(code)+'</div><br>':''}
+  <div style="text-align:center"><div id="f_imgv">${fImg?`<img src="${fImg}" style="width:100px;height:100px;object-fit:cover;border-radius:12px">`:'<div class="mut">ما كاش صورة</div>'}</div>
+  <button class="btn sm blue" style="margin:8px 0" onclick="$('f_file').click()">📸 صوّر الباكيه</button>
+  <input type="file" id="f_file" accept="image/*" capture="environment" style="display:none" onchange="loadImg(this.files[0])"></div>
   <label>الاسم</label><input id="f_name" value="${esc(p.name)}" placeholder="مثلا: مارلبورو">
   <label>بقداش تشري الباكيه (من الغروسيست)</label><input id="f_buy" type="number" inputmode="numeric" value="${p.buyPack}">
-  <div class="pr"><div><label>بيع الباكيه</label><input id="f_sp" type="number" inputmode="numeric" value="${p.sellPack}"></div><div><label>بيع الحبة</label><input id="f_ss" type="number" inputmode="numeric" value="${p.sellSingle}"></div></div><br>
+  <div class="pr"><div><label>بيع الباكيه كاملة</label><input id="f_sp" type="number" inputmode="numeric" value="${p.sellPack}"></div><div><label>بيع الحبة</label><input id="f_ss" type="number" inputmode="numeric" value="${p.sellSingle}"></div></div><br>
   <div class="pr"><div><label>شحال من حبة فالباكيه</label><input id="f_per" type="number" inputmode="numeric" value="${p.perPack}"></div><div><label>نبهني كي يبقى (باكيه)</label><input id="f_al" type="number" inputmode="numeric" value="${p.alert}"></div></div>
   ${id?'':'<br><label>شحال من باكيه عندك ضرك</label><input id="f_st" type="number" inputmode="numeric" value="0">'}
   <label>الكود بار</label><input id="f_bc" value="${esc(p.barcode)}" inputmode="numeric">
   <div class="row"><button class="btn" onclick="saveProduct('${id||''}',${!!fromSell})">💾 حفظ</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>
   ${id?`<br><button class="btn red sm" onclick="delProduct('${id}')">🗑 امسح الماركة</button>`:''}`);
 }
+function loadImg(f){
+  if(!f)return;const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{const S=160,c=document.createElement('canvas');c.width=c.height=S;const k=Math.min(im.width,im.height),x=c.getContext('2d');
+    x.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S,S);fImg=c.toDataURL('image/jpeg',0.7);
+    $('f_imgv').innerHTML=`<img src="${fImg}" style="width:100px;height:100px;object-fit:cover;border-radius:12px">`};im.src=r.result};
+  r.readAsDataURL(f);
+}
 function saveProduct(id,fromSell){
   const name=$('f_name').value.trim(),per=+$('f_per').value||20,bc=$('f_bc').value.trim();
   if(!name)return toast('اكتب الاسم');
   if(bc&&db.products.some(x=>x.barcode===bc&&x.id!==id))return toast('هاد الكود بار مسجل لماركة أخرى');
-  const d={name,barcode:bc,perPack:per,buyPack:+$('f_buy').value||0,sellPack:+$('f_sp').value||0,sellSingle:+$('f_ss').value||0,alert:+$('f_al').value||0};
+  const d={name,barcode:bc,perPack:per,buyPack:+$('f_buy').value||0,sellPack:+$('f_sp').value||0,sellSingle:+$('f_ss').value||0,alert:+$('f_al').value||0,img:fImg};
   let p;
-  if(id){p=P(id);Object.assign(p,d)}else{p=Object.assign({id:uid(),stock:(+$('f_st').value||0)*per},d);db.products.push(p)}
+  if(id){p=P(id);Object.assign(p,d)}else{p=Object.assign({id:uid(),stock:+$('f_st').value||0},d);db.products.push(p)}
   save();closeModal();render();toast('✅ تحفظ');
-  if(fromSell&&p.sellPack&&p.sellSingle)pickItem(p.id);
+  if(fromSell&&p.sellPack&&p.sellSingle){sel={};pickItem(p.id)}
 }
 function delProduct(id){if(!confirm('متأكد تمسح هاد الماركة؟'))return;db.products=db.products.filter(p=>p.id!==id);save();closeModal();render()}
 function addStock(id){
@@ -253,12 +259,12 @@ function addStock(id){
   <div class="row"><button class="btn" onclick="doStock('${id}')">✔ زيد</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>
   <br><button class="btn sm sec" onclick="fixStock('${id}')">🔧 صحح الستوك (عدّ يدوي)</button>`);
 }
-function doStock(id){const p=P(id),n=+$('s_n').value||0;if(n<=0)return toast('اكتب العدد');p.stock=(p.stock||0)+n*p.perPack;if(+$('s_b').value)p.buyPack=+$('s_b').value;save();closeModal();render();toast('✅ تزادت '+n+' باكيه')}
+function doStock(id){const p=P(id),n=+$('s_n').value||0;if(n<=0)return toast('اكتب العدد');p.stock=(p.stock||0)+n;if(+$('s_b').value)p.buyPack=+$('s_b').value;save();closeModal();render();toast('✅ تزادت '+n+' باكيه')}
 function fixStock(id){
   const p=P(id);
-  modal(`<h2>🔧 صحح الستوك — ${esc(p.name)}</h2><div class="mut">عدّ واش عندك بالصح</div><br>
-  <div class="pr"><div><label>باكيات مغلقين</label><input id="x_p" type="number" inputmode="numeric" value="${Math.floor(p.stock/p.perPack)}"></div><div><label>حبات محلولين</label><input id="x_s" type="number" inputmode="numeric" value="${p.stock%p.perPack}"></div></div><br>
-  <div class="row"><button class="btn" onclick="const p=P('${id}');p.stock=(+$('x_p').value||0)*p.perPack+(+$('x_s').value||0);save();closeModal();render();toast('✅ تصحح')">💾 حفظ</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`);
+  modal(`<h2>🔧 صحح الستوك — ${esc(p.name)}</h2><div class="mut">عدّ الباكيات المغلقين اللي عندك بالصح</div><br>
+  <input id="x_p" type="number" inputmode="numeric" value="${p.stock||0}">
+  <div class="row"><button class="btn" onclick="const p=P('${id}');p.stock=+$('x_p').value||0;save();closeModal();render();toast('✅ تصحح')">💾 حفظ</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`);
 }
 
 // ================== السومات تاع الصباح ==================
@@ -266,11 +272,11 @@ function openPrices(morning){
   if(!db.products.length){if(!morning)toast('زيد ماركة قبل');return}
   let h=`<h2>${morning?'☀️ صباح الخير! السومات تاع اليوم':'💰 السومات'}</h2>`;
   if(morning)h+=`<button class="btn blue" onclick="db.priceDate=today();save();closeModal();toast('✅ نفس السومات تاع البارح')">👍 كيما البارح</button><br><br><div class="mut">ولا بدّل اللي تبدلو:</div><br>`;
-  db.products.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{
-    const sp=p.buyPack&&p.sellPack?p.sellPack-p.buyPack:null,ss=p.buyPack&&p.sellSingle?p.sellSingle*p.perPack-p.buyPack:null;
+  sortP().forEach(p=>{
+    const ok=p.buyPack&&p.sellPack&&p.sellSingle;
     h+=`<div class="card" style="background:#f8fafc"><b>${esc(p.name)}</b> <span class="mut">(شرا ${money(p.buyPack)})</span>
-    <div class="pr"><div><label>الباكيه</label><input data-pp="${p.id}" type="number" inputmode="numeric" value="${p.sellPack||''}"></div><div><label>الحبة</label><input data-ps="${p.id}" type="number" inputmode="numeric" value="${p.sellSingle||''}"></div></div>
-    ${sp!==null&&ss!==null?`<div class="mut" style="margin-top:6px">فايدة الباكيه: ${money(sp)} • ولا بالحبة: ${money(ss)}</div>`:''}</div>`;
+    <div class="pr"><div><label>الباكيه كاملة</label><input data-pp="${p.id}" type="number" inputmode="numeric" value="${p.sellPack||''}"></div><div><label>الحبة</label><input data-ps="${p.id}" type="number" inputmode="numeric" value="${p.sellSingle||''}"></div></div>
+    ${ok?`<div class="mut" style="margin-top:6px">فايدة كاملة: ${money(p.sellPack-p.buyPack)} • للحبات: ${money(openPrice(p)-p.buyPack)}</div>`:''}</div>`;
   });
   h+=`<div class="row"><button class="btn" onclick="savePrices()">💾 حفظ السومات</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`;
   modal(h);
@@ -283,37 +289,43 @@ function savePrices(){
 
 // ================== الكريدي ==================
 function balance(cid){
-  const d=db.sales.filter(s=>s.cid===cid).reduce((t,s)=>t+s.qty*s.price,0);
+  const s=db.sales.filter(x=>x.cid===cid).reduce((t,x)=>t+x.qty*x.price,0);
+  const d=db.debts.filter(x=>x.cid===cid).reduce((t,x)=>t+x.amount,0);
   const p=db.payments.filter(x=>x.cid===cid).reduce((t,x)=>t+x.amount,0);
-  return d-p;
+  return s+d-p;
 }
 function rCredit(){
   const list=db.customers.map(c=>({c,b:balance(c.id)})).sort((a,b)=>b.b-a.b);
   const tot=list.reduce((s,x)=>s+Math.max(0,x.b),0);
   let h=`<div class="card"><div class="mut">المجموع اللي عند الناس</div><div class="big redt">${money(tot)}</div></div>
-  <button class="btn org" style="margin-bottom:12px" onclick="addCustomer()">➕ زبون جديد</button><div class="card">`;
+  <button class="btn org" style="margin-bottom:12px" onclick="custPicker('📒 سجّل كريدي (حبات ولا حاجة أخرى)','debtForm')">📒 سجّل كريدي</button><div class="card">`;
   if(!list.length)h+=`<div class="empty">ما كاين حتى واحد فالكريدي 👍</div>`;
   list.forEach(({c,b})=>{h+=`<div class="item" onclick="custView('${c.id}')" style="cursor:pointer"><b>${esc(c.name)}</b><b class="${b>0?'redt':'green'}">${b>0?money(b):'خالص ✔'}</b></div>`});
   $('app').innerHTML=h+'</div>';
 }
-function addCustomer(){
-  modal(`<h2>زبون جديد</h2><label>الاسم</label><input id="c_n"><label>رقم التيليفون (ماشي ضروري)</label><input id="c_t" type="tel">
-  <div class="row"><button class="btn" onclick="const n=$('c_n').value.trim();if(!n)return toast('اكتب الاسم');db.customers.push({id:uid(),name:n,tel:$('c_t').value.trim()});save();closeModal();render()">💾 حفظ</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`);
+function debtForm(cid){
+  modal(`<h2>📒 كريدي — ${esc(C(cid).name)}</h2><label>قداش؟</label><input id="d_a" type="number" inputmode="numeric">
+  <label>واش داه (ماشي ضروري)</label><input id="d_n" placeholder="مثلا: 3 حبات مارلبورو">
+  <div class="row"><button class="btn org" onclick="const a=+$('d_a').value;if(!a)return toast('اكتب المبلغ');db.debts.push({id:uid(),ts:Date.now(),cid:'${cid}',amount:a,note:$('d_n').value.trim()});save();closeModal();render();toast('📒 تسجل')">✔ سجّل</button><button class="btn sec" onclick="closeModal()">رجوع</button></div>`);
 }
 function custView(cid){
   const c=C(cid),b=balance(cid);
-  const ev=[...db.sales.filter(s=>s.cid===cid).map(s=>({ts:s.ts,t:`${s.name} — ${s.qty} ${s.type==='pack'?'باكيه':'حبة'}`,a:s.qty*s.price})),
-            ...db.payments.filter(p=>p.cid===cid).map(p=>({ts:p.ts,t:'💵 خلّص',a:-p.amount}))].sort((x,y)=>y.ts-x.ts);
+  const ev=[...db.sales.filter(s=>s.cid===cid).map(s=>({ts:s.ts,t:`${s.name} — ${s.qty} ${typeTxt(s)}`,a:s.qty*s.price})),
+            ...db.debts.filter(d=>d.cid===cid).map(d=>({ts:d.ts,t:'📒 '+(d.note||'كريدي'),a:d.amount,del:`delDebt('${d.id}','${cid}')`})),
+            ...db.payments.filter(p=>p.cid===cid).map(p=>({ts:p.ts,t:'💵 خلّص',a:-p.amount,del:`delPay('${p.id}','${cid}')`}))].sort((x,y)=>y.ts-x.ts);
   let h=`<h2>${esc(c.name)}</h2>${c.tel?`<a href="tel:${esc(c.tel)}" class="mut">📞 ${esc(c.tel)}</a>`:''}
-  <div class="card" style="background:#fef2f2;margin-top:10px"><div class="mut">عليه</div><div class="big ${b>0?'redt':'green'}">${money(b)}</div></div>`;
-  if(b>0)h+=`<label>قداش خلّص؟</label><input id="pay" type="number" inputmode="numeric"><div class="row"><button class="btn" onclick="doPay('${cid}',+$('pay').value)">💵 سجل</button><button class="btn blue" onclick="doPay('${cid}',${b})">خلّص كامل</button></div><br>`;
+  <div class="card" style="background:#fef2f2;margin-top:10px"><div class="mut">عليه</div><div class="big ${b>0?'redt':'green'}">${money(b)}</div></div>
+  <button class="btn org sm" style="margin-bottom:10px" onclick="debtForm('${cid}')">➕ زيد كريدي</button>`;
+  if(b>0)h+=`<label>قداش خلّص؟</label><input id="pay" type="number" inputmode="numeric"><div class="row"><button class="btn" onclick="doPay('${cid}',+$('pay').value)">💵 سجّل</button><button class="btn blue" onclick="doPay('${cid}',${b})">خلّص كامل</button></div><br>`;
   h+=`<h3>التاريخ</h3>`;
-  ev.slice(0,60).forEach(e=>{h+=`<div class="item"><div>${esc(e.t)}<div class="mut">${dstr(e.ts)}</div></div><b class="${e.a<0?'green':'redt'}">${e.a<0?'−':'+'}${money(Math.abs(e.a))}</b></div>`});
+  ev.slice(0,60).forEach(e=>{h+=`<div class="item"><div>${esc(e.t)}<div class="mut">${dstr(e.ts)}</div></div><b class="${e.a<0?'green':'redt'}">${e.a<0?'−':'+'}${money(Math.abs(e.a))}</b>${e.del?`<button class="x" onclick="${e.del}">✖</button>`:''}</div>`});
   if(!ev.length)h+=`<div class="mut">والو</div>`;
   h+=`<br><div class="row"><button class="btn sec" onclick="closeModal()">رجوع</button>${b<=0?`<button class="btn red" onclick="delCustomer('${cid}')">🗑 امسح</button>`:''}</div>`;
   modal(h);
 }
-function delCustomer(cid){if(!confirm('تمسح '+C(cid).name+'؟'))return;db.customers=db.customers.filter(x=>x.id!==cid);db.sales.forEach(s=>{if(s.cid===cid)s.cid='gone'});db.payments=db.payments.filter(p=>p.cid!==cid);save();closeModal();render()}
+function delDebt(id,cid){if(!confirm('تمسح هاد الكريدي؟'))return;db.debts=db.debts.filter(x=>x.id!==id);save();render();custView(cid)}
+function delPay(id,cid){if(!confirm('تمسح هاد الخلاص؟'))return;db.payments=db.payments.filter(x=>x.id!==id);save();render();custView(cid)}
+function delCustomer(cid){if(!confirm('تمسح '+C(cid).name+'؟'))return;db.customers=db.customers.filter(x=>x.id!==cid);db.sales.forEach(s=>{if(s.cid===cid)s.cid='gone'});db.debts=db.debts.filter(d=>d.cid!==cid);db.payments=db.payments.filter(p=>p.cid!==cid);save();closeModal();render()}
 function doPay(cid,a){if(!a||a<=0)return toast('اكتب المبلغ');db.payments.push({id:uid(),ts:Date.now(),cid,amount:a});save();closeModal();render();toast('✅ تسجل: '+money(a))}
 
 // ================== الحساب ==================
@@ -325,35 +337,35 @@ function range(){
   return s.getTime();
 }
 function rReport(){
-  const from=range(),S=db.sales.filter(s=>s.ts>=from),Pm=db.payments.filter(p=>p.ts>=from);
-  const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
-  const tot=sum(S,s=>s.qty*s.price),prof=sum(S,s=>s.qty*(s.price-s.cost));
-  const pk=S.filter(s=>s.type==='pack'),sg=S.filter(s=>s.type==='single');
-  const cr=sum(S.filter(s=>s.cid),s=>s.qty*s.price),back=sum(Pm,p=>p.amount);
+  const from=range(),S=db.sales.filter(s=>s.ts>=from),Pm=db.payments.filter(p=>p.ts>=from),D=db.debts.filter(d=>d.ts>=from);
+  const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0),pr=s=>s.qty*(s.price-s.cost);
+  const tot=sum(S,s=>s.qty*s.price),prof=sum(S,pr);
+  const pk=S.filter(s=>s.type==='pack'),op=S.filter(s=>s.type!=='pack');
+  const cr=sum(S.filter(s=>s.cid),s=>s.qty*s.price)+sum(D,d=>d.amount),back=sum(Pm,p=>p.amount);
   const cash=tot-cr+back;
   let h=`<div class="seg">${[['day','اليوم'],['week','7 أيام'],['month','هاد الشهر']].map(([k,l])=>`<button class="${per===k?'on':''}" onclick="per='${k}';render()">${l}</button>`).join('')}</div>
   <div class="card" style="background:#f0fdfa"><div class="mut">الفايدة</div><div class="big green">${money(prof)}</div></div>
   <div class="stats">
-   <div class="stat"><div class="mut">المبيعات</div><div class="v">${money(tot)}</div></div>
+   <div class="stat"><div class="mut">المدخول</div><div class="v">${money(tot)}</div></div>
    <div class="stat"><div class="mut">💵 الدراهم فالجيب</div><div class="v">${money(cash)}</div></div>
-   <div class="stat"><div class="mut">📦 باكيات (${sum(pk,s=>s.qty)})</div><div class="v green">+${money(sum(pk,s=>s.qty*(s.price-s.cost)))}</div></div>
-   <div class="stat"><div class="mut">🚬 حبات (${sum(sg,s=>s.qty)})</div><div class="v green">+${money(sum(sg,s=>s.qty*(s.price-s.cost)))}</div></div>
+   <div class="stat"><div class="mut">📦 كاملة (${sum(pk,s=>s.qty)} باكيه)</div><div class="v green">+${money(sum(pk,pr))}</div></div>
+   <div class="stat"><div class="mut">🚬 للحبات (${sum(op.filter(s=>s.type==='open'),s=>s.qty)} باكيه)</div><div class="v green">+${money(sum(op,pr))}</div></div>
    <div class="stat"><div class="mut">📒 راح كريدي</div><div class="v redt">${money(cr)}</div></div>
    <div class="stat"><div class="mut">↩️ رجع من الكريدي</div><div class="v">${money(back)}</div></div>
   </div><br>`;
-  const by={};S.forEach(s=>{const k=s.name;by[k]=by[k]||{pk:0,sg:0,t:0,p:0};by[k][s.type==='pack'?'pk':'sg']+=s.qty;by[k].t+=s.qty*s.price;by[k].p+=s.qty*(s.price-s.cost)});
+  const by={};S.forEach(s=>{const k=s.name;by[k]=by[k]||{pk:0,op:0,t:0,p:0};if(s.type==='pack')by[k].pk+=s.qty;if(s.type==='open')by[k].op+=s.qty;by[k].t+=s.qty*s.price;by[k].p+=pr(s)});
   h+=`<div class="card"><h2>حسب الماركة</h2>`;
   const ks=Object.keys(by).sort((a,b)=>by[b].p-by[a].p);
   if(!ks.length)h+=`<div class="empty">ما بعت والو</div>`;
-  ks.forEach(k=>{const x=by[k];h+=`<div class="item"><div><b>${esc(k)}</b><div class="mut">${x.pk} باكيه • ${x.sg} حبة</div></div><div style="text-align:left"><b>${money(x.t)}</b><div class="green" style="font-size:14px">+${money(x.p)}</div></div></div>`});
+  ks.forEach(k=>{const x=by[k];h+=`<div class="item"><div><b>${esc(k)}</b><div class="mut">${x.pk} كاملة • ${x.op} للحبات</div></div><div style="text-align:left"><b>${money(x.t)}</b><div class="green" style="font-size:14px">+${money(x.p)}</div></div></div>`});
   h+=`</div><div class="card"><h2>آخر عمليات</h2><div class="mut" style="margin-bottom:6px">إذا غلطت، امسح العملية والستوك يرجع وحدو</div>`;
-  S.slice().sort((a,b)=>b.ts-a.ts).slice(0,40).forEach(s=>{const c=s.cid&&C(s.cid);h+=`<div class="item"><div><b>${esc(s.name)}</b> — ${s.qty} ${s.type==='pack'?'باكيه':'حبة'}<div class="mut">${per==='day'?tstr(s.ts):dstr(s.ts)}${c?' • 📒 '+esc(c.name):''}</div></div><b>${money(s.qty*s.price)}</b><button class="x" onclick="undoSale('${s.id}')">✖</button></div>`});
+  S.slice().sort((a,b)=>b.ts-a.ts).slice(0,40).forEach(s=>{const c=s.cid&&C(s.cid);h+=`<div class="item"><div><b>${esc(s.name)}</b> — ${s.qty} ${typeTxt(s)}<div class="mut">${per==='day'?tstr(s.ts):dstr(s.ts)}${c?' • 📒 '+esc(c.name):''}</div></div><b>${money(s.qty*s.price)}</b><button class="x" onclick="undoSale('${s.id}')">✖</button></div>`});
   if(!S.length)h+=`<div class="empty">والو</div>`;
   $('app').innerHTML=h+'</div>';
 }
 function undoSale(id){
   const s=db.sales.find(x=>x.id===id);if(!s||!confirm('تمسح هاد العملية؟'))return;
-  const p=P(s.pid);if(p)p.stock=(p.stock||0)+s.qty*(s.type==='pack'?p.perPack:1);
+  const p=P(s.pid);if(p&&s.type!=='single')p.stock=(p.stock||0)+s.qty;
   db.sales=db.sales.filter(x=>x.id!==id);save();render();toast('↩️ تمسحت');
 }
 
@@ -372,10 +384,10 @@ function backup(){
 }
 function restore(f){
   if(!f)return;const r=new FileReader();
-  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.products)throw 0;if(!confirm('هادي تبدل كلش بالنسخة. متأكد؟'))return;db=Object.assign(def(),d);save();render();toast('✅ رجعت النسخة')}catch(e){toast('❌ الملف ماشي صحيح')}};
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.products)throw 0;if(!confirm('هادي تبدل كلش بالنسخة. متأكد؟'))return;db=Object.assign(def(),d);if(!d.ver)db.products.forEach(p=>p.stock=Math.floor((p.stock||0)/(p.perPack||20)));db.ver=2;save();render();toast('✅ رجعت النسخة')}catch(e){toast('❌ الملف ماشي صحيح')}};
   r.readAsText(f);
 }
-function resetAll(){if(confirm('تمسح كلش؟ ما يرجعش!')&&confirm('متأكد متأكد؟ دير نسخة قبل')){db=def();cart=[];save();render()}}
+function resetAll(){if(confirm('تمسح كلش؟ ما يرجعش!')&&confirm('متأكد متأكد؟ دير نسخة قبل')){db=def();save();render()}}
 
 // ================== السكانير ==================
 let scanRes=null,stream=null,timer=null,h5=null;
