@@ -108,7 +108,7 @@ const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>dkey(new Date());
 const fmt=n=>{n=Math.round(n||0);return String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
-const money=n=>(n<0?'-':'')+fmt(n)+' دج';
+const money=n=>'\u2066'+(n<0?'-':'')+fmt(n)+'\u2069 دج';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P=id=>db.products.find(p=>p.id===id);
 const C=id=>db.customers.find(c=>c.id===id);
@@ -243,7 +243,7 @@ function productForm(id,code,fromSell,preset,fromInv){
   <div class="pr"><div><label>شحال من حبة فالباكيه</label><input id="f_per" type="number" inputmode="numeric" value="${p.perPack}"></div><div><label>نبهني كي يبقى (باكيه)</label><input id="f_al" type="number" inputmode="numeric" value="${p.alert}"></div></div>
   ${id||fromInv?'':'<br><label>شحال من باكيه عندك ضرك</label><input id="f_st" type="number" inputmode="numeric" value="0">'}
   <label>الكود بار</label><div class="row"><input id="f_bc" value="${esc(p.barcode)}" inputmode="numeric" style="flex:3"><button class="btn sm blue" style="margin-bottom:6px" onclick="scan().then(c=>{if(c)$('f_bc').value=c})">📷</button></div>
-  <div class="row"><button class="btn" onclick="saveProduct('${id||''}',${!!fromSell},${!!fromInv})">💾 حفظ</button><button class="btn sec" onclick="${fromInv?'newProduct(true)':'closeModal()'}">رجوع</button></div>
+  <div class="row"><button class="btn" onclick="saveProduct('${id||''}',${!!fromSell},${!!fromInv})">💾 حفظ</button><button class="btn sec" onclick="${fromInv?'invPick()':'closeModal()'}">رجوع</button></div>
   ${id?`<br><button class="btn red sm" onclick="delProduct('${id}')">🗑 امسح الماركة</button>`:''}`);
 }
 function loadImg(f){
@@ -303,7 +303,9 @@ function drawInv(){
 function invPick(){
   let h=`<h2>واش من ماركة؟</h2><div class="grid">`;
   sortP().forEach(p=>{h+=`<button class="pbtn" onclick="invLine('${p.id}')">${img(p,56)}${esc(p.name)}</button>`});
-  h+=`<button class="pbtn" style="border-style:dashed" onclick="newProduct(true)"><div style="font-size:36px;line-height:56px">➕</div>ماركة جديدة</button>`;
+  const have=db.products.map(p=>presetKey(p.name)).filter(Boolean);
+  Object.keys(PRESETS).filter(k=>!have.includes(k)).forEach(k=>{h+=`<button class="pbtn" onclick="productForm(null,'',false,'${k}',true)"><img src="${PRESETS[k]}" style="width:56px;height:56px;object-fit:contain;display:block;margin:0 auto 6px">${esc(k)}<small>جديدة</small></button>`});
+  h+=`<button class="pbtn" style="border-style:dashed" onclick="productForm(null,'',false,undefined,true)"><div style="font-size:36px;line-height:56px">➕</div>ماركة أخرى</button>`;
   modal(h+`</div><br><button class="btn sec" onclick="drawInv()">رجوع</button>`);
 }
 function invLine(pid){
